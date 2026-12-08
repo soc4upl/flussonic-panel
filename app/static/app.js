@@ -643,6 +643,8 @@ async function saveStream(event) {
     } else {
       const payload = { name: $('#stream-name').value.trim(), ...common };
       const result = await api('/api/streams', { method: 'POST', body: JSON.stringify(payload) });
+      payload.name = result.name || payload.name;
+      $('#stream-name').value = payload.name;
       reportOperation(result, 'Поток создан');
       const fallback = {
         name: payload.name,
