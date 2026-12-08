@@ -1,11 +1,22 @@
 from __future__ import annotations
 
 import re
+import secrets
+import string
 from typing import Any
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 STREAM_NAME_RE = re.compile(r"^[A-Za-z0-9_./-]+$")
+
+
+def generate_stream_name() -> str:
+    alphabet = string.ascii_lowercase + string.digits
+    return (
+        secrets.choice(string.ascii_lowercase)
+        + "".join(secrets.choice(alphabet) for _ in range(14))
+        + secrets.choice(string.digits)
+    )
 
 
 class LoginRequest(BaseModel):
@@ -45,13 +56,20 @@ class InputsUpdate(TargetedRequest):
 class StreamCreate(TargetedRequest):
     placement_mode: str | None = None
     placement_server_id: str | None = Field(default=None, max_length=64)
-    name: str = Field(min_length=1, max_length=255)
+    name: str = Field(default_factory=generate_stream_name, min_length=1, max_length=255)
     title: str = Field(default="", max_length=500)
     provider: str = Field(default="CYRIUSTV", max_length=255)
     on_play: str | None = Field(default="auth://NewAuthBackend1", max_length=2048)
     static: bool = False
     position: int | None = Field(default=None, ge=0)
     inputs: list[InputItem] = Field(min_length=1, max_length=50)
+
+    @field_validator("name", mode="before")
+    @classmethod
+    def fill_empty_name(cls, value: Any) -> Any:
+        if isinstance(value, str) and not value.strip():
+            return generate_stream_name()
+        return value
 
     @field_validator("name")
     @classmethod

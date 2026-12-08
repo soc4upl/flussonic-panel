@@ -647,7 +647,7 @@ async def create_stream(payload: StreamCreate, session: Session = Depends(requir
     if payload.on_play: body["on_play"]={"url":payload.on_play}
     results=await client.run_many(targets,lambda s:client.put_stream(s,payload.name,body)); summary=operation_summary(results)
     data_store.audit(actor=session.username,action="stream_create",entity_type="stream",entity_id=payload.name,server_id=None,status="success" if summary["ok"] else "partial",summary=f"Создан поток {payload.name}",details=summary)
-    return summary
+    return {**summary, "name": payload.name}
 
 @app.post("/api/import/m3u/preview")
 async def preview_m3u_import(payload: M3UImportRequest, _: Session = Depends(require_session)) -> dict[str, Any]:
